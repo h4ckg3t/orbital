@@ -107,6 +107,10 @@ table.mots tr:last-child td{border-bottom:1px solid var(--filet)}
 .pred textarea:focus{box-shadow:inset 0 0 0 1px rgba(127,176,255,.6)}
 .pred button,.verif{appearance:none;border:0;border-radius:12px;background:#eef2fa;color:#0b1120;font:600 14.5px 'Instrument Sans',sans-serif;padding:12px 20px;cursor:pointer;white-space:nowrap}
 .pred button:hover,.verif:hover{background:#fff}
+.exo-bas{display:flex;align-items:flex-start;gap:16px;margin:10px 0 0}
+.exo-bas .retour{flex:1;margin:0}
+.refaire{appearance:none;background:none;border:0;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(200,215,255,.18);color:var(--doux);font:500 13.5px 'Instrument Sans',sans-serif;padding:7px 14px;cursor:pointer;white-space:nowrap}
+.refaire:hover{color:#fff;box-shadow:inset 0 0 0 1px rgba(200,215,255,.45)}
 .retour{min-height:26px;margin:10px 0 0;font-size:15.5px;color:var(--doux)}
 .retour.bon{color:var(--vert)}
 .retour.non{color:var(--ambre)}
@@ -264,23 +268,28 @@ function exo(div){
   const id=div.dataset.id,h=div.dataset.h,k=div.dataset.k,ret=div.querySelector('.retour');
   const marque=()=>{div.classList.add('reussi');ETAT.reussis[id]=1;sauve();};
   if(ETAT.reussis[id])div.classList.add('reussi');
+  const bas=document.createElement('div');bas.className='exo-bas';ret.replaceWith(bas);bas.appendChild(ret);
+  const ref=document.createElement('button');ref.className='refaire';ref.type='button';ref.textContent='Refaire l\'exercice';bas.appendChild(ref);
+  const vide=()=>{div.classList.remove('reussi');delete ETAT.reussis[id];sauve();ret.className='retour';ret.textContent='';const t=div.querySelector('.term');if(t)t.innerHTML='';};
   if(k==='predire'){
     const ed=div.querySelector('.ed'),run=ed.querySelector('.run'),champ=div.querySelector('.pred textarea');
     if(!ETAT.reussis[id])run.hidden=true;
     let essais=0;
+    ref.addEventListener('click',()=>{vide();essais=0;champ.value='';run.hidden=true;ret.textContent='Exercice remis à zéro. Relisez le code et écrivez une nouvelle prédiction.';champ.focus();});
     div.querySelector('.pred button').addEventListener('click',()=>{
       const v=normRep(champ.value);if(!v){ret.className='retour non';ret.textContent='Écrivez votre prédiction avant de vérifier.';return;}
       if(sha256(id+'|'+v)===h){ret.className='retour bon';ret.textContent='Prédiction juste. Exécuter est ouvert, lancez le script pour le voir tourner.';run.hidden=false;marque();}
-      else{essais++;ret.className='retour non';ret.textContent=essais<3?'Ce n\'est pas ce que Python affichera. Reprenez le code ligne par ligne, en notant la valeur de chaque variable.':'Toujours pas. Exécuter est ouvert, lancez le script et cherchez quelle ligne vous avez mal lue.';if(essais>=3)run.hidden=false;}
+      else{essais++;ret.className='retour non';ret.textContent=essais<3?'Ce n\'est pas ce que Python affichera. Reprenez le code ligne par ligne, en notant la valeur de chaque variable, corrigez votre prédiction puis vérifiez de nouveau.':'Toujours pas. Exécuter est ouvert, lancez le script et cherchez quelle ligne vous avez mal lue. Vous pouvez ensuite corriger votre prédiction et la vérifier.';if(essais>=3)run.hidden=false;}
     });
   }else{
     const ed=div.querySelector('.ed');
+    ref.addEventListener('click',()=>{vide();const rz=ed.querySelector('.raz');if(rz)rz.click();ret.textContent='Exercice remis à zéro, le code de départ est revenu.';const ta=ed.querySelector('textarea');if(ta)ta.focus();});
     div.querySelector('.verif').addEventListener('click',async()=>{
       ret.className='retour';ret.textContent='Exécution';
       const r=await ed.lance();if(!r){ret.textContent='';return;}
       if(r.err){ret.className='retour non';ret.textContent='Le script s\'arrête sur une erreur. Lisez la dernière ligne du message, puis la ligne indiquée.';return;}
       if(sha256(id+'|'+normSortie(r.sortie))===h){ret.className='retour bon';ret.textContent='Sortie conforme.';marque();}
-      else{ret.className='retour non';ret.textContent='Le script tourne, mais sa sortie ne correspond pas à ce qui est demandé. Relisez l\'énoncé, y compris la forme exacte de l\'affichage.';}
+      else{ret.className='retour non';ret.textContent='Le script tourne, mais sa sortie ne correspond pas à ce qui est demandé. Relisez l\'énoncé, y compris la forme exacte de l\'affichage, corrigez le code et relancez.';}
     });
   }
 }
